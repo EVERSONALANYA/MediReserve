@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../ClinicaAyacucho.Tests/ClinicaAyacucho.Tests.csproj" Id="7565ba7e-ee2c-40c4-93be-b2046b0fb6eb" />
+  <Project Path="MediReserve.csproj" />
+</Solution>

@@ -1,0 +1,264 @@
+﻿@model MediReserve.Web.Models.Entities.Reserva
+
+@{
+    ViewData["Title"] = "Nueva Reserva";
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3><i class="bi bi-calendar-plus"></i> Nueva Reserva Médica</h3>
+        </div>
+        <div class="card-body">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <form asp-action="Create" method="post" id="reservaForm">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <!-- PACIENTE: Campo de texto con búsqueda y creación rápida -->
+                <div class="mb-3">
+                    <label class="form-label">Paciente (nombre o DNI) *</label>
+                    <input type="text" id="pacienteInput" class="form-control" placeholder="Escribe el nombre o DNI del paciente..." required autocomplete="off" />
+                    <input type="hidden" asp-for="PacienteId" id="PacienteId" />
+                    <div id="pacienteSugerencias" class="list-group mt-1" style="display:none; max-height: 250px; overflow-y: auto; position: absolute; z-index: 1000; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);"></div>
+                    <small class="text-muted">¿Paciente nuevo? <a href="#" id="btnAbrirModalPaciente" class="text-primary">Regístralo aquí</a></small>
+                </div>
+
+                <!-- MÉDICO -->
+                <div class="mb-3">
+                    <label asp-for="MedicoId" class="form-label">Médico *</label>
+                    <select asp-for="MedicoId" class="form-select" id="MedicoId" required>
+                        <option value="">-- Seleccione médico --</option>
+                        @foreach (var medico in ViewBag.Medicos)
+                        {
+                            <option value="@medico.Id">@medico.NombreCompleto</option>
+                        }
+                    </select>
+                    <span asp-validation-for="MedicoId" class="text-danger"></span>
+                </div>
+
+                <!-- FECHA -->
+                <div class="mb-3">
+                    <label asp-for="FechaTurno" class="form-label">Fecha *</label>
+                    <input asp-for="FechaTurno" type="date" class="form-control" id="FechaTurno" required />
+                    <span asp-validation-for="FechaTurno" class="text-danger"></span>
+                </div>
+
+                <!-- HORA (se llena dinámicamente) -->
+                <div class="mb-3">
+                    <label asp-for="HoraTurno" class="form-label">Hora *</label>
+                    <select asp-for="HoraTurno" class="form-select" id="HoraTurno" required disabled>
+                        <option value="">-- Seleccione médico y fecha primero --</option>
+                    </select>
+                    <span asp-validation-for="HoraTurno" class="text-danger"></span>
+                </div>
+
+                <!-- MOTIVO -->
+                <div class="mb-3">
+                    <label asp-for="MotivoConsulta" class="form-label">Motivo de Consulta</label>
+                    <textarea asp-for="MotivoConsulta" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Reservar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL para crear nuevo paciente rápidamente -->
+<div class="modal fade" id="modalPacienteRapido" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-person-plus"></i> Nuevo Paciente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formPacienteRapido">
+                    <div class="mb-2">
+                        <label>Nombre *</label>
+                        <input type="text" id="rapidoNombre" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label>Apellido *</label>
+                        <input type="text" id="rapidoApellido" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label>DNI *</label>
+                        <input type="text" id="rapidoDNI" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label>Teléfono</label>
+                        <input type="text" id="rapidoTelefono" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label>Email</label>
+                        <input type="email" id="rapidoEmail" class="form-control" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="guardarPacienteRapido">Guardar y usar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(document).ready(function () {
+        // ========== 1. CARGA DE HORARIOS DISPONIBLES ==========
+        function cargarHorarios() {
+        var medicoId = $("#MedicoId").val();
+        var fecha = $("#FechaTurno").val();
+
+        if (medicoId && fecha) {
+        $("#HoraTurno").prop('disabled', true).html('<option value="">Cargando horarios...</option>');
+        $.ajax({
+        url: '@Url.Action("GetHorariosDisponibles", "Reserva")',
+        type: 'GET',
+        data: { medicoId: medicoId, fecha: fecha },
+        success: function (data) {
+        var $horaSelect = $("#HoraTurno");
+        $horaSelect.empty();
+        if (data.length === 0) {
+        $horaSelect.append('<option value="">No hay horarios disponibles para esta fecha</option>');
+        $horaSelect.prop('disabled', true);
+        } else {
+        $horaSelect.append('<option value="">-- Seleccione hora --</option>');
+        $.each(data, function (i, hora) {
+        $horaSelect.append('<option value="' + hora + '">' + hora + '</option>');
+        });
+        $horaSelect.prop('disabled', false);
+        }
+        },
+        error: function () {
+        $("#HoraTurno").empty().append('<option value="">Error al cargar horarios</option>').prop('disabled', true);
+        alert("Error al cargar los horarios. Revisa la consola.");
+        }
+        });
+        } else {
+        $("#HoraTurno").prop('disabled', true).html('<option value="">-- Seleccione médico y fecha primero --</option>');
+        }
+        }
+
+        // Eventos que disparan la carga de horarios
+        $("#MedicoId, #FechaTurno").on("change", cargarHorarios);
+
+        // ========== 2. BÚSQUEDA Y CREACIÓN DE PACIENTES ==========
+        let busquedaTimer;
+
+        $("#pacienteInput").on("input", function () {
+        clearTimeout(busquedaTimer);
+        const term = $(this).val().trim();
+        if (term.length < 2) {
+        $("#pacienteSugerencias").hide();
+        return;
+        }
+        busquedaTimer = setTimeout(function () {
+        $.ajax({
+        url: '@Url.Action("Buscar", "Paciente")',
+        type: 'GET',
+        data: { term: term },
+        success: function (data) {
+        const sugerenciasDiv = $("#pacienteSugerencias");
+        sugerenciasDiv.empty();
+        if (data.length > 0) {
+        $.each(data, function (i, p) {
+        sugerenciasDiv.append(`
+        <a href="#" class="list-group-item list-group-item-action" data-id="${p.id}" data-nombre="${p.nombre} ${p.apellido} (${p.dni})">
+        <strong>${p.nombre} ${p.apellido}</strong> - ${p.dni}
+        </a>
+        `);
+        });
+        sugerenciasDiv.show();
+        } else {
+        sugerenciasDiv.append(`
+        <div class="list-group-item text-muted">
+        No se encontró "${term}".
+        <a href="#" id="linkCrearDesdeSugerencia" class="text-primary">Crear nuevo paciente</a>
+        </div>
+        `);
+        sugerenciasDiv.show();
+        }
+        }
+        });
+        }, 300);
+        });
+
+        $(document).on("click", "#pacienteSugerencias a", function (e) {
+        e.preventDefault();
+        const id = $(this).data("id");
+        const texto = $(this).data("nombre") || $(this).text();
+        $("#pacienteInput").val(texto);
+        $("#PacienteId").val(id);
+        $("#pacienteSugerencias").hide();
+        });
+
+        $("#btnAbrirModalPaciente, #linkCrearDesdeSugerencia").on("click", function (e) {
+        e.preventDefault();
+        const textoBuscado = $("#pacienteInput").val();
+        $("#modalPacienteRapido").modal("show");
+        if (textoBuscado && !textoBuscado.includes(" - ")) {
+        $("#rapidoNombre").val(textoBuscado);
+        }
+        });
+
+        $(document).on("click", function (e) {
+        if (!$(e.target).closest("#pacienteInput, #pacienteSugerencias").length) {
+        $("#pacienteSugerencias").hide();
+        }
+        });
+
+        // Guardar paciente rápido via AJAX
+        $("#guardarPacienteRapido").click(function () {
+        const nuevoPaciente = {
+        Nombre: $("#rapidoNombre").val().trim(),
+        Apellido: $("#rapidoApellido").val().trim(),
+        DNI: $("#rapidoDNI").val().trim(),
+        Telefono: $("#rapidoTelefono").val().trim(),
+        Email: $("#rapidoEmail").val().trim(),
+        FechaRegistro: new Date().toISOString(),
+        Activo: true
+        };
+
+        if (!nuevoPaciente.Nombre || !nuevoPaciente.Apellido || !nuevoPaciente.DNI) {
+        alert("Por favor complete Nombre, Apellido y DNI.");
+        return;
+        }
+
+        $.ajax({
+        url: '@Url.Action("CreateAjax", "Paciente")',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(nuevoPaciente),
+        success: function (respuesta) {
+        if (respuesta.success) {
+        $("#PacienteId").val(respuesta.id);
+        $("#pacienteInput").val(respuesta.nombreCompleto + " - " + respuesta.dni);
+        $("#modalPacienteRapido").modal("hide");
+        $("#formPacienteRapido")[0].reset();
+        $("<div class='alert alert-success alert-dismissible fade show'>Paciente registrado y seleccionado.</div>").insertBefore("#reservaForm").delay(3000).fadeOut();
+        } else {
+        alert("Error: " + respuesta.mensaje);
+        }
+        },
+        error: function () {
+        alert("Error de conexión al guardar el paciente.");
+        }
+        });
+        });
+        });
+    </script>
+}

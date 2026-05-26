@@ -1,0 +1,122 @@
+﻿@model IEnumerable<MediReserve.Web.Models.Entities.Reserva>
+
+@{
+    ViewData["Title"] = "Mis Reservas";
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3><i class="bi bi-calendar-check"></i> Mis Reservas</h3>
+        </div>
+        <div class="card-body">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger">@TempData["Error"]</div>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info text-center">
+                    No hay reservas registradas. <a asp-action="Create">Crear primera reserva</a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Código</th>
+                                <th>Paciente</th>
+                                <th>Médico</th>
+                                <th>Especialidad</th>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.CodigoReserva</td>
+                                    <td>@item.Paciente?.NombreCompleto</td>
+                                    <td>@item.Medico?.NombreCompleto</td>
+                                    <td>@item.Medico?.Especialidad?.Nombre</td>
+                                    <td>@item.FechaTurno.ToString("dd/MM/yyyy")</td>
+                                    <td>@item.HoraTurno.ToString(@"hh\:mm")</td>
+                                    <td>
+                                        @if (item.Estado == "Confirmada")
+                                        {
+                                            <span class="badge bg-success">Confirmada</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Cancelada</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Ver</a>
+                                        @if (item.Estado == "Confirmada" && item.FechaTurno > DateTime.Now.AddHours(2))
+                                        {
+                                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal" data-id="@item.Id" data-codigo="@item.CodigoReserva">
+                                                Cancelar
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal de cancelación -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Cancelar Reserva</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Cancel" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="cancelId" />
+                    <p>¿Está seguro de cancelar la reserva <strong id="cancelCodigo"></strong>?</p>
+                    <div class="mb-3">
+                        <label class="form-label">Motivo de cancelación</label>
+                        <textarea name="motivo" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#cancelModal').on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                var id = button.data('id');
+                var codigo = button.data('codigo');
+                var modal = $(this);
+                modal.find('#cancelId').val(id);
+                modal.find('#cancelCodigo').text(codigo);
+            });
+        });
+    </script>
+}

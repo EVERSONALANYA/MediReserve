@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Inicio - Clinica Ayacucho";
+}
+
+<div class="container mt-5">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <h1 class="display-4 fw-bold text-primary">Bienvenido a <br>Clinica Ayacucho</h1>
+            <p class="lead mt-3">Sistema inteligente de gestión de reservas médicas</p>
+            <p>Agenda tus citas de forma rápida, segura y sin complicaciones. Conectamos pacientes con los mejores especialistas.</p>
+            <div class="mt-4">
+                <a asp-controller="Reserva" asp-action="Create" class="btn btn-primary btn-lg me-2">
+                    <i class="bi bi-calendar-plus"></i> Nueva Reserva
+                </a>
+                <a asp-controller="Reporte" asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                    <i class="bi bi-graph-up"></i> Ver Reportes
+                </a>
+            </div>
+        </div>
+        <div class="col-md-6 text-center">
+            <img src="https://cdn-icons-png.flaticon.com/512/4227/4227824.png" alt="Doctor" class="img-fluid" style="max-width: 80%;">
+        </div>
+    </div>
+
+    <hr class="my-5">
+
+    <div class="row text-center g-4">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-person-plus fs-1 text-primary"></i>
+                    <h5 class="card-title mt-3">Registra Pacientes</h5>
+                    <p class="card-text">Administra la información de tus pacientes de forma centralizada.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-calendar-check fs-1 text-success"></i>
+                    <h5 class="card-title mt-3">Reserva Turnos</h5>
+                    <p class="card-text">Visualiza horarios disponibles y agenda citas al instante.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-bar-chart fs-1 text-info"></i>
+                    <h5 class="card-title mt-3">Reportes y Estadísticas</h5>
+                    <p class="card-text">Toma decisiones con datos reales de tu consultorio.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
